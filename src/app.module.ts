@@ -1,7 +1,15 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/env.validation';
 import { PinoLoggerModule } from './config/logger/logger.module';
+import { AppThrottlerModule } from './config/throttler/throttler.module';
+import { APP_GUARD, APP_FILTER } from '@nestjs/core';
+import { ThrottlerGuard } from '@nestjs/throttler';
+import { TestModule } from './test/test.module';
+import { CorrelationIdMiddleware } from './core/middlewares/correlation-id.middleware';
+import { AllExceptionsFilter } from './core/filter/all-exceptions.filter';
+import appConfig from './config/app/app.config';
+import throttlerConfig from './config/throttler/throttler.config';
 const envFile =
   process.env.NODE_ENV === 'production'
     ? ['.env.prod', '.env']
@@ -14,8 +22,25 @@ const envFile =
       cache: true,
       validate: validateEnv,
       envFilePath: envFile,
+      load: [appConfig, throttlerConfig],
     }),
     PinoLoggerModule,
+    AppThrottlerModule,
+    TestModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
+    },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(CorrelationIdMiddleware).forRoutes('*');
+  }
+}
