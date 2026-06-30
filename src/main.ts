@@ -13,8 +13,6 @@ async function bootstrap() {
   });
   app.useLogger(app.get(Logger));
 
-  // Cookie parser
-
   const config = app.get(ConfigService);
   const appCfg = config.getOrThrow<{ port: number }>(APP_CONFIG);
   const logger = app.get(Logger);

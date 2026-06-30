@@ -8,8 +8,10 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { TestModule } from './test/test.module';
 import { CorrelationIdMiddleware } from './core/middlewares/correlation-id.middleware';
 import { AllExceptionsFilter } from './core/filter/all-exceptions.filter';
-import appConfig from './config/app/app.config';
-import throttlerConfig from './config/throttler/throttler.config';
+import { allConfigs } from './config/configuration';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { TypeOrmConfigService } from './config/database/typeorm-config.service';
+
 const envFile =
   process.env.NODE_ENV === 'production'
     ? ['.env.prod', '.env']
@@ -22,11 +24,14 @@ const envFile =
       cache: true,
       validate: validateEnv,
       envFilePath: envFile,
-      load: [appConfig, throttlerConfig],
+      load: allConfigs,
     }),
     PinoLoggerModule,
     AppThrottlerModule,
     TestModule,
+    TypeOrmModule.forRootAsync({
+      useClass: TypeOrmConfigService,
+    }),
   ],
   providers: [
     {
