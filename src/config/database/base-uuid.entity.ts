@@ -16,8 +16,8 @@ export abstract class BaseUuidEntity {
       this.id = uuidv7();
     }
   }
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }
